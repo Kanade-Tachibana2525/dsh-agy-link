@@ -394,6 +394,7 @@ export function createHostServices(ctx: Context, entryConfig: Record<string, unk
       // instead of firing before bind or during a held `agy_tool` replay cut.
       return enterHostStep(ctx, bridgeSteps, options, mcpServerKey(bridge.port), () => bridge.noteToolsChanged())
     },
+    bindBridgeRoute: (processRoute, stepRoute) => bridgeState.bridge?.bindProcessRoute(processRoute, stepRoute) ?? (() => {}),
     getConfig,
     catalog,
     store,

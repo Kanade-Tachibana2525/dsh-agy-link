@@ -135,6 +135,11 @@ function send(msg) {
 let toolsEpoch = -1
 let watchingTools = false
 let bridgeStopped = false
+let lastToolsKey = null
+
+function publicTools(tools) {
+  return tools.map(({ _dshName, ...t }) => t)
+}
 
 async function watchTools() {
   while (!bridgeStopped) {
@@ -143,10 +148,16 @@ async function watchTools() {
       if (bridgeStopped) break
       if (res.status === 200 && res.body && typeof res.body.epoch === 'number') {
         const next = res.body.epoch
-        if (toolsEpoch !== -1 && next !== toolsEpoch) {
+        const changed = toolsEpoch !== -1 && next !== toolsEpoch
+        toolsEpoch = next
+        if (changed) {
+          const snapshot = await fetchTools()
+          if (snapshot.reason === 'no-step-binding') continue
+          const nextKey = JSON.stringify(publicTools(snapshot.tools))
+          if (ROUTE !== '' && lastToolsKey !== null && nextKey === lastToolsKey) continue
+          lastToolsKey = nextKey
           send({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' })
         }
-        toolsEpoch = next
         continue
       }
     } catch {
@@ -171,8 +182,10 @@ async function handle(id, method, params) {
   }
   if (method.startsWith('notifications/')) return;
   if (method === 'tools/list') {
-    const tools = await listTools()
-    send({ jsonrpc: '2.0', id, result: { tools: tools.map(({ _dshName, ...t }) => t) } })
+    const res = await fetchTools()
+    const pub = publicTools(res.tools)
+    if (res.reason !== 'no-step-binding') lastToolsKey = JSON.stringify(pub)
+    send({ jsonrpc: '2.0', id, result: { tools: pub } })
     return;
   }
   if (method === 'tools/call') {

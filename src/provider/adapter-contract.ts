@@ -21,6 +21,7 @@ import type { AcpSessionNotice, AttemptDeps, AttemptInput, AttemptSlot } from '.
 
 export interface AgyAdapterDeps {
   enterBridgeStep?: (options: AgyGenerateOptions) => BridgeLease | undefined
+  bindBridgeRoute?: (processRoute: string, stepRoute: string) => () => void
   getConfig: () => PluginConfig
   catalog: ModelCatalog
   store: SessionStore
